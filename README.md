@@ -14,7 +14,7 @@ Moteur d'ordonnancement pour data center couvrant quatre paradigmes :
 ## Installation
 
 ```bash
-git clone <URL_DU_REPO>
+git clone https://github.com/alae-harmaz/cloud-scheduler.git
 cd cloud-scheduler
 pip install -r requirements.txt      # seulement matplotlib (pour les figures)
 ```
@@ -75,7 +75,7 @@ data/demo/              petits fichiers lisibles pour la démonstration
 Voir `bench/results/results.md` et les graphes `bench/results/*.png`.
 
 - DAG : temps linéaire en V + E (pente log-log ≈ 1).
-- DP : recherche binaire O(n log n) contre balayage O(n²) (pente ≈ 2), environ 130 fois plus rapide à n = 4000.
+- DP : recherche binaire O(n log n) contre balayage O(n²) (pente ≈ 2), environ 136 fois plus rapide à n = 4000.
 - Le glouton qui maximise le nombre de réservations perd environ 20 % du revenu par rapport à la DP.
 - SJF réduit le temps d'attente moyen d'environ 34 % par rapport à FCFS.
-- Kadane O(T) est environ 25 fois plus rapide que le D&C O(T log T) à T = 500 000, avec le même résultat.
+- Kadane O(T) est environ 34 fois plus rapide que le D&C O(T log T) à T = 500 000, avec le même résultat.
