@@ -1,0 +1,12 @@
+task_id,duration_ms,dependencies
+ingest,120,
+validate,40,ingest
+clean,80,ingest
+features,150,clean;validate
+stats,50,clean
+train,400,features
+baseline,90,features
+evaluate,60,train;baseline
+export,25,train
+report,20,stats;evaluate
+deploy,30,evaluate;export

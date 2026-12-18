@@ -1,0 +1,12 @@
+task_id,duration_ms,dependencies
+ingest,120,
+validate,40,ingest
+clean,200,validate
+feature_eng,300,clean
+split,30,clean
+train_model,800,feature_eng;split
+hyper_tune,500,feature_eng;split
+evaluate,150,train_model;hyper_tune
+build_image,250,validate
+deploy,100,evaluate;build_image
+monitor,60,deploy

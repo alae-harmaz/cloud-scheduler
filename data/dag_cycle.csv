@@ -1,0 +1,6 @@
+task_id,duration_ms,dependencies
+A,10,
+B,20,A;D
+C,30,B
+D,15,C
+E,5,A

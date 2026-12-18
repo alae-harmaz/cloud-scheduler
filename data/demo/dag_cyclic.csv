@@ -1,0 +1,7 @@
+task_id,duration_ms,dependencies
+ingest,120,
+clean,200,ingest;deploy
+train_model,800,clean
+evaluate,150,train_model
+deploy,100,evaluate
+monitor,60,deploy

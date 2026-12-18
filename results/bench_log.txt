@@ -1,0 +1,27 @@
+Benchmarks (complet)
+  DAG     V =    1000  E =    2877  V+E =     3877       2.18 ms
+  DAG     V =   10000  E =   29935  V+E =    39935      28.17 ms
+  DAG     V =   25000  E =   74974  V+E =    99974      79.96 ms
+  DAG     V =   50000  E =  149453  V+E =   199453     223.74 ms
+  DAG     V =  100000  E =  299683  V+E =   399683     621.30 ms
+  WIS     n =     100  binaire      0.03 ms   lineaire      0.20 ms
+  WIS     n =    1000  binaire      0.38 ms   lineaire     17.01 ms
+  WIS     n =    2500  binaire      1.06 ms   lineaire    108.68 ms
+  WIS     n =    5000  binaire      2.29 ms   lineaire    454.50 ms
+  WIS     n =   10000  binaire      5.64 ms   lineaire   1981.02 ms
+  WIS     n =   25000  binaire     18.95 ms   lineaire         - ms
+  WIS     n =   50000  binaire     42.33 ms   lineaire         - ms
+  Ecart   n =     100  revenu perdu par le glouton :  47.3 %  (glouton 25 jobs, PD 17 jobs)
+  Ecart   n =    1000  revenu perdu par le glouton :  47.4 %  (glouton 250 jobs, PD 162 jobs)
+  Ecart   n =   10000  revenu perdu par le glouton :  46.5 %  (glouton 2540 jobs, PD 1653 jobs)
+  Ecart   n =   50000  revenu perdu par le glouton :  46.9 %  (glouton 12590 jobs, PD 8289 jobs)
+  Batch   FCFS  attente moyenne =   47156.6 ms  (n = 2000, 10 tirages)
+  Batch   SJF   attente moyenne =   14691.3 ms  (n = 2000, 10 tirages)
+  Batch   LJF   attente moyenne =  105834.9 ms  (n = 2000, 10 tirages)
+  Pic     T =   10000  D&C      9.57 ms   Kadane     0.52 ms   ratio x18.5
+  Pic     T =   50000  D&C     51.20 ms   Kadane     2.51 ms   ratio x20.4
+  Pic     T =  100000  D&C    105.31 ms   Kadane     5.01 ms   ratio x21.0
+  Pic     T =  250000  D&C    268.94 ms   Kadane    12.39 ms   ratio x21.7
+  Pic     T =  500000  D&C    550.20 ms   Kadane    25.42 ms   ratio x21.6
+  graphiques ecrits dans /home/claude/proj/cloud-scheduler/results
+Termine en 11 s

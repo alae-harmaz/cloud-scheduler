@@ -1,0 +1,9 @@
+job_id,duration_ms
+backup_db,900
+resize_img,40
+etl_night,1500
+send_mails,120
+log_rotate,15
+build_report,600
+cache_warm,80
+ml_retrain,2400
