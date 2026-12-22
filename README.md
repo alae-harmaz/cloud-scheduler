@@ -10,6 +10,7 @@ Moteur d'ordonnancement pour data center couvrant quatre paradigmes :
 | Glouton | Jobs batch / réservations non pondérées | SJF (vs FCFS, LJF) + Activity Selection | O(n log n) |
 | Programmation dynamique | Réservations qui se chevauchent, prix différents | Weighted Interval Scheduling + recherche binaire + backtracking | O(n log n) |
 | Diviser pour régner | Pic de charge CPU | Max Subarray D&C (vs Kadane O(T)) | O(T log T) |
+| Diviser pour régner | Classement des serveurs (télémétrie) | Agrégation + tri fusion écrit à la main | O(N + S log S) |
 
 ## Installation
 
@@ -19,7 +20,7 @@ cd cloud-scheduler
 pip install -r requirements.txt      # seulement matplotlib (pour les figures)
 ```
 
-Python 3.8 ou plus. Les algorithmes n'utilisent que la bibliothèque standard.
+Python 3.8 ou plus. Les algorithmes n'utilisent que la bibliothèque standard ; la recherche binaire et le tri fusion sont écrits à la main.
 
 ## Utilisation
 
@@ -34,9 +35,11 @@ python main.py select  data/demo/bookings.csv         # glouton (max nombre)
 python main.py dp      data/demo/bookings.csv --plot figures/dp.png
 python main.py compare data/demo/bookings.csv         # revenu perdu par le glouton
 python main.py burst   data/demo/cpu_deltas.csv --plot figures/burst.png
+python main.py rank    data/demo/telemetry.csv --plot figures/rank.png   # --by total|avg|peak
+python main.py generate --cycle 200                   # un DAG avec un cycle injecté
 
-python main.py bench                                  # benchmarks + graphes (~10 s)
-python -m unittest discover tests -v                  # 24 tests unitaires
+python main.py bench                                  # benchmarks + graphes (~30 s)
+python -m unittest discover tests -v                  # 35 tests unitaires
 ```
 
 Option `--show N` : nombre de lignes affichées dans les tableaux.
@@ -49,6 +52,7 @@ Option `--show N` : nombre de lignes affichées dans les tableaux.
 | `bookings.csv` | `job_id, start_time, end_time, revenue_usd` |
 | `batch_jobs.csv` | `job_id, duration_ms` |
 | `cpu_deltas.csv` | `delta` (valeurs positives ou négatives) |
+| `telemetry.csv` | `timestamp, server_id, cpu_load` |
 
 Convention : deux réservations sont compatibles si `end_time(A) <= start_time(B)`.
 
@@ -62,6 +66,7 @@ scheduler/
   greedy.py             SJF / FCFS / LJF, activity selection
   dp_interval.py        weighted interval scheduling (+ vérificateur brute force)
   dc_burst.py           max subarray D&C, Kadane (+ brute force)
+  telemetry.py          agrégation par serveur + tri fusion
   generator.py          jeux de données synthétiques
   viz.py                figures matplotlib
 tests/test_all.py       tests unitaires
@@ -74,8 +79,9 @@ data/demo/              petits fichiers lisibles pour la démonstration
 
 Voir `bench/results/results.md` et les graphes `bench/results/*.png`.
 
-- DAG : temps linéaire en V + E (pente log-log ≈ 1).
-- DP : recherche binaire O(n log n) contre balayage O(n²) (pente ≈ 2), environ 136 fois plus rapide à n = 4000.
-- Le glouton qui maximise le nombre de réservations perd environ 20 % du revenu par rapport à la DP.
-- SJF réduit le temps d'attente moyen d'environ 34 % par rapport à FCFS.
-- Kadane O(T) est environ 34 fois plus rapide que le D&C O(T log T) à T = 500 000, avec le même résultat.
+- DAG : temps presque linéaire en V + E.
+- DP : la recherche binaire O(n log n) devient de plus en plus avantageuse face au balayage O(n²) (pente log-log ≈ 2).
+- Le glouton qui maximise le nombre de réservations perd environ 20 % du revenu par rapport à la DP (74 % sur la démo).
+- SJF réduit le temps d'attente moyen de 34 % par rapport à FCFS sur 10 000 jobs.
+- Kadane O(T) est nettement plus rapide que le D&C O(T log T), avec la même somme maximale.
+- Tri fusion : le temps suit la courbe n log n.

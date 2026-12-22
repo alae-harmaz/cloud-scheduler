@@ -1,4 +1,6 @@
 __pycache__/
 *.pyc
 .venv/
+bench/results_quick/
+figures/demo_*
 GUIDE_PRESENTATION.md

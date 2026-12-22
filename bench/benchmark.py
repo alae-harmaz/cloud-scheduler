@@ -3,6 +3,7 @@
 Lancer :  python main.py bench          (complet, ~1-2 min)
           python main.py bench --quick  (rapide)
 Sorties : bench/results/*.png  +  bench/results/results.md
+(--quick écrit dans bench/results_quick/ pour ne pas écraser les vraies mesures)
 """
 import gc
 import math
@@ -14,7 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from scheduler import dag_ops, greedy, dp_interval, dc_burst, generator
+from scheduler import dag_ops, greedy, dp_interval, dc_burst, telemetry, generator
 
 OUT = os.path.join(os.path.dirname(__file__), "results")
 
@@ -71,11 +72,13 @@ def md_table(cols, rows):
 
 
 def run(quick=False):
+    global OUT
+    OUT = os.path.join(os.path.dirname(__file__), "results_quick" if quick else "results")
     os.makedirs(OUT, exist_ok=True)
     report = ["# Résultats des benchmarks\n"]
 
     # ------------------------------------------------------------ 1. DAG O(V+E)
-    print("\n[1/5] DAG : Kahn + chemin critique ...")
+    print("\n[1/6] DAG : Kahn + chemin critique ...")
     Vs = [1000, 5000, 10000] if quick else [1000, 5000, 10000, 25000, 50000, 100000]
     xs, ts, mems, rows = [], [], [], []
     for V in Vs:
@@ -98,7 +101,7 @@ def run(quick=False):
                f"\nPente log-log : **{slope(xs, ts):.2f}** (1 = linéaire)\n"]
 
     # ------------------------------------------- 2. DP binaire vs linéaire
-    print("\n[2/5] DP : p(i) par recherche binaire vs balayage linéaire ...")
+    print("\n[2/6] DP : p(i) par recherche binaire vs balayage linéaire ...")
     nb = [100, 1000, 5000, 10000] if quick else [100, 500, 1000, 2000, 3000, 4000, 5000, 10000, 25000, 50000, 100000]
     nl = [100, 500, 1000, 2000] if quick else [100, 500, 1000, 2000, 3000, 4000]
     tb = [measure(dp_interval.weighted_interval, generator.gen_bookings(n, seed=n), True,
@@ -132,7 +135,7 @@ def run(quick=False):
                f"(≈2 → quadratique). Pic mémoire DP à n={nb[-1]} : {mem:.1f} MB\n"]
 
     # --------------------------------------------- 3. Greedy vs DP (revenu)
-    print("\n[3/5] Greedy (activity selection) vs DP : revenu perdu ...")
+    print("\n[3/6] Greedy (activity selection) vs DP : revenu perdu ...")
     rows = []
     for n in ([100, 1000, 10000] if quick else [100, 1000, 10000, 50000]):
         b = generator.gen_bookings(n, seed=n + 1)
@@ -161,7 +164,7 @@ def run(quick=False):
                          "revenu perdu"], rows), ""]
 
     # ----------------------------------------------- 4. SJF vs FCFS vs LJF
-    print("\n[4/5] SJF vs FCFS vs LJF ...")
+    print("\n[4/6] SJF vs FCFS vs LJF ...")
     rows = []
     for n in [100, 1000, 10000]:
         jobs = generator.gen_batch(n, seed=n)
@@ -173,7 +176,7 @@ def run(quick=False):
     print("   " + " | ".join(str(c) for c in rows[-1]))
 
     # ------------------------------------------------- 5. D&C vs Kadane
-    print("\n[5/5] Max subarray : D&C vs Kadane ...")
+    print("\n[5/6] Max subarray : D&C vs Kadane ...")
     Ts = [1000, 10000, 50000, 100000] if quick else [1000, 10000, 50000, 100000, 250000, 500000]
     td, tk, rows = [], [], []
     for T in Ts:
@@ -197,6 +200,28 @@ def run(quick=False):
     report += ["## 5. Max subarray — D&C vs Kadane\n",
                md_table(["T", "D&C (ms)", "Kadane (ms)", "Kadane plus rapide de"], rows),
                "\nLes deux algorithmes renvoient la même somme maximale sur toutes les tailles.\n"]
+
+    # ------------------------------------------------- 6. Tri fusion O(n log n)
+    print("\n[6/6] Télémétrie : tri fusion ...")
+    ns = [1000, 10000, 50000] if quick else [1000, 10000, 50000, 100000, 250000, 500000]
+    tm, rows = [], []
+    for n in ns:
+        loads = generator.gen_deltas(n, seed=n)
+        t = measure(telemetry.merge_sort, loads, repeat=1 if n > 100000 else 3)
+        assert telemetry.merge_sort(loads) == sorted(loads, reverse=True)
+        tm.append(t)
+        rows.append((n, f"{t:.1f}", f"{1e6 * t / (n * math.log2(n)):.0f}"))
+        print(f"   n={n:>7}  tri fusion {t:8.1f} ms")
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.plot(ns, tm, "o-", label="tri fusion mesuré")
+    ax.plot(ns, fit(ns, tm, lambda n: n * math.log2(n)), "--", label="théorique c·n log n")
+    ax.set_xlabel("n (éléments à classer)"); ax.set_ylabel("temps (ms)")
+    ax.set_title("Tri fusion : temps mesuré et courbe théorique")
+    ax.legend(); ax.grid(alpha=.3)
+    save(fig, "bench_sort.png")
+    report += ["## 6. Tri fusion — O(n log n)\n",
+               md_table(["n", "temps (ms)", "ns par n·log2(n)"], rows),
+               "\nLa dernière colonne reste presque constante : le temps suit bien n log n.\n"]
 
     path = os.path.join(OUT, "results.md")
     with open(path, "w", encoding="utf-8") as f:

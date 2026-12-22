@@ -9,6 +9,7 @@ Exemples :
     python main.py dp      data/demo/bookings.csv --plot figures/dp.png
     python main.py compare data/demo/bookings.csv
     python main.py burst   data/demo/cpu_deltas.csv --plot figures/burst.png
+    python main.py rank    data/demo/telemetry.csv --plot figures/rank.png
     python main.py demo
     python main.py bench
 """
@@ -17,7 +18,7 @@ import os
 import sys
 import time
 
-from scheduler import io_utils, dag_ops, greedy, dp_interval, dc_burst, generator
+from scheduler import io_utils, dag_ops, greedy, dp_interval, dc_burst, telemetry, generator
 
 LINE = "=" * 66
 
@@ -59,6 +60,11 @@ def ensure_dir(path):
 # ------------------------------------------------------------------ commandes
 def cmd_generate(a):
     header("GÉNÉRATION DES JEUX DE DONNÉES")
+    if a.cycle is not None:
+        path = generator.generate_cyclic(a.cycle, a.out, seed=a.seed)
+        print(f"  DAG de {a.cycle} tâches avec un cycle injecté : {path}")
+        print(f"  À tester avec : python main.py dag {path}")
+        return
     files = generator.generate_all(a.out, seed=a.seed)
     for f in files:
         print("  ", os.path.join(a.out, f))
@@ -187,6 +193,24 @@ def cmd_burst(a):
         print(f"  Figure enregistrée : {a.plot}")
 
 
+def cmd_rank(a):
+    header("MODULE 4b - D&C : classement des serveurs (tri fusion)")
+    logs = io_utils.load_telemetry(a.file)
+    ranking, ms = timed(telemetry.rank_servers, logs, a.by)
+    print(f"  {len(logs)} logs  ->  {len(ranking)} serveurs  |  temps : {ms:.2f} ms\n")
+    rows = [(i, s["server"], s["count"], f"{s['total']:g}", f"{s['avg']:.1f}", f"{s['peak']:g}")
+            for i, s in enumerate(ranking, start=1)]
+    table(["Rang", "Serveur", "Logs", "Charge cumulée", "Moyenne %", "Pic %"], rows, a.show)
+    ok = ranking == sorted(telemetry.aggregate(logs), key=lambda s: s[a.by], reverse=True)
+    print(f"\n  >>> Vérification avec sorted() de Python : {'OK, même ordre' if ok else 'ÉCHEC'}")
+    print(f"  >>> Serveur le plus chargé : {ranking[0]['server']}  (critère : {a.by})")
+    if a.plot:
+        from scheduler import viz
+        ensure_dir(a.plot)
+        viz.plot_ranking(ranking, a.by, a.plot)
+        print(f"  Figure enregistrée : {a.plot}")
+
+
 def cmd_demo(a):
     d = a.dir
     fig = a.figures
@@ -198,6 +222,7 @@ def cmd_demo(a):
     cmd_dp(ns(file=f"{d}/bookings.csv", show=30, plot=f"{fig}/demo_dp.png"))
     cmd_compare(ns(file=f"{d}/bookings.csv", plot=f"{fig}/demo_compare.png"))
     cmd_burst(ns(file=f"{d}/cpu_deltas.csv", plot=f"{fig}/demo_burst.png"))
+    cmd_rank(ns(file=f"{d}/telemetry.csv", show=30, by="total", plot=f"{fig}/demo_rank.png"))
 
 
 def cmd_bench(a):
@@ -212,6 +237,8 @@ def main(argv=None):
     s = sub.add_parser("generate", help="créer les jeux de données synthétiques")
     s.add_argument("--out", default="data")
     s.add_argument("--seed", type=int, default=42)
+    s.add_argument("--cycle", type=int, metavar="N",
+                   help="créer seulement un DAG de N tâches avec un cycle injecté")
     s.set_defaults(fn=cmd_generate)
 
     for name, fn, helptxt, plot in [
@@ -221,12 +248,16 @@ def main(argv=None):
         ("dp", cmd_dp, "weighted interval scheduling", True),
         ("compare", cmd_compare, "greedy vs DP (revenu perdu)", True),
         ("burst", cmd_burst, "pic de charge : D&C vs Kadane", True),
+        ("rank", cmd_rank, "classement des serveurs par tri fusion", True),
     ]:
         s = sub.add_parser(name, help=helptxt)
         s.add_argument("file")
         s.add_argument("--show", type=int, default=15, help="nb de lignes affichées")
         if plot:
             s.add_argument("--plot", help="chemin d'une image PNG à générer")
+        if name == "rank":
+            s.add_argument("--by", choices=telemetry.CRITERIA, default="total",
+                           help="critère de classement")
         s.set_defaults(fn=fn)
 
     s = sub.add_parser("demo", help="lancer toute la démo sur les petits fichiers")

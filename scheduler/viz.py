@@ -89,3 +89,20 @@ def plot_burst(deltas, result, path):
     fig.tight_layout()
     fig.savefig(path, dpi=160)
     plt.close(fig)
+
+
+def plot_ranking(ranking, by, path, top=15):
+    """Classement des serveurs, le plus chargé en haut (rouge)."""
+    rows = ranking[:top]
+    fig, ax = plt.subplots(figsize=(10, 0.5 * len(rows) + 1.5))
+    vals = [r[by] for r in rows]
+    bars = ax.barh([r["server"] for r in rows], vals,
+                   color=[RED] + [BLUE] * (len(rows) - 1))
+    ax.bar_label(bars, labels=[f"{v:.4g}" if by == "avg" else f"{v:g}" for v in vals], padding=4)
+    ax.invert_yaxis()
+    ax.set_xlabel({"total": "charge cumulée", "avg": "charge moyenne (%)",
+                   "peak": "pic de charge (%)"}[by])
+    ax.set_title("Serveurs classés par tri fusion")
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    plt.close(fig)

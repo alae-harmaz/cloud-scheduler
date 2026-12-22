@@ -1,10 +1,11 @@
 """Tests unitaires.  Lancer :  python -m unittest discover tests -v"""
+import bisect
 import os
 import random
 import tempfile
 import unittest
 
-from scheduler import dag_ops, greedy, dp_interval, dc_burst, generator, io_utils
+from scheduler import dag_ops, greedy, dp_interval, dc_burst, telemetry, generator, io_utils
 
 
 def T(d, deps=()):
@@ -51,6 +52,11 @@ class TestDAG(unittest.TestCase):
         with self.assertRaises(ValueError):
             dag_ops.critical_path({"A": T(1, ["ZZZ"])})
 
+    def test_zero_duration_tasks_stay_on_path(self):
+        r = dag_ops.critical_path({"A": T(0), "B": T(5, ["A"]), "C": T(0, ["B"])})
+        self.assertEqual(r["critical_path"], ["A", "B", "C"])
+        self.assertEqual(r["makespan"], 5)
+
 
 class TestGreedy(unittest.TestCase):
     def test_sjf_is_best(self):
@@ -95,6 +101,14 @@ class TestDP(unittest.TestCase):
         self.assertEqual(dp_interval.weighted_interval(b, True)["revenue"],
                          dp_interval.weighted_interval(b, False)["revenue"])
 
+    def test_handwritten_binary_search(self):
+        rng = random.Random(2)
+        for _ in range(200):
+            f = sorted(rng.randint(0, 30) for _ in range(rng.randint(0, 20)))
+            x, hi = rng.randint(-1, 31), rng.randint(0, len(f))
+            self.assertEqual(dp_interval.last_compatible(f, x, hi),
+                             bisect.bisect_right(f, x, 0, hi))
+
     def test_dp_never_worse_than_greedy(self):
         b = generator.gen_bookings(1000, seed=5)
         self.assertGreaterEqual(dp_interval.weighted_interval(b)["revenue"],
@@ -130,6 +144,31 @@ class TestDC(unittest.TestCase):
             dc_burst.kadane([])
 
 
+class TestTelemetry(unittest.TestCase):
+    def test_merge_sort_equals_sorted(self):
+        rng = random.Random(4)
+        for _ in range(200):
+            a = [rng.randint(-50, 50) for _ in range(rng.randint(0, 80))]
+            self.assertEqual(telemetry.merge_sort(a), sorted(a, reverse=True))
+
+    def test_merge_sort_empty_and_single(self):
+        self.assertEqual(telemetry.merge_sort([]), [])
+        self.assertEqual(telemetry.merge_sort([7]), [7])
+
+    def test_merge_sort_is_stable(self):
+        a = [("x", 1), ("y", 2), ("z", 1), ("t", 2)]       # à égalité, ordre d'arrivée
+        self.assertEqual([e[0] for e in telemetry.merge_sort(a, key=lambda e: e[1])],
+                         ["y", "t", "x", "z"])
+
+    def test_rank_servers(self):
+        logs = [(0, "A", 10), (1, "B", 50), (2, "A", 20), (3, "A", 30)]
+        by_total = telemetry.rank_servers(logs, "total")
+        self.assertEqual([(s["server"], s["total"]) for s in by_total], [("A", 60), ("B", 50)])
+        self.assertEqual(by_total[0]["avg"], 20)
+        self.assertEqual(by_total[0]["peak"], 30)
+        self.assertEqual(telemetry.rank_servers(logs, "avg")[0]["server"], "B")
+
+
 class TestInputValidation(unittest.TestCase):
     def _tmp(self, content):
         f = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8")
@@ -158,6 +197,29 @@ class TestInputValidation(unittest.TestCase):
     def test_non_numeric(self):
         with self.assertRaises(ValueError):
             io_utils.load_deltas(self._tmp("delta\n3\nabc\n"))
+
+    def test_missing_column(self):
+        with self.assertRaises(ValueError):
+            io_utils.load_dag(self._tmp("task_id,duration_ms\nA,5\n"))
+
+    def test_excel_bom_accepted(self):
+        path = self._tmp("\ufefftask_id,duration_ms,dependencies\nA,5,\n")
+        self.assertEqual(io_utils.load_dag(path)["A"]["duration"], 5)
+
+    def test_nan_and_inf_rejected(self):
+        for bad in ("A,0,3,nan", "A,0,inf,10"):
+            with self.assertRaises(ValueError):
+                io_utils.load_bookings(self._tmp(
+                    "job_id,start_time,end_time,revenue_usd\n" + bad + "\n"))
+
+    def test_duplicate_job_rejected(self):
+        with self.assertRaises(ValueError):
+            io_utils.load_bookings(self._tmp(
+                "job_id,start_time,end_time,revenue_usd\nA,0,3,5\nA,4,6,10\n"))
+
+    def test_directory_rejected(self):
+        with self.assertRaises(ValueError):
+            io_utils.load_dag(tempfile.gettempdir())
 
     def test_missing_file(self):
         with self.assertRaises(ValueError):

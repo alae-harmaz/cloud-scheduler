@@ -1,0 +1,17 @@
+timestamp,server_id,cpu_load
+0,web-1,35
+0,db-1,70
+0,gpu-1,90
+0,cache-1,10
+1,web-1,40
+1,db-1,75
+1,gpu-1,95
+1,web-2,30
+2,web-1,55
+2,db-1,60
+2,gpu-1,85
+2,cache-1,15
+3,web-2,98
+3,db-1,65
+3,gpu-1,88
+3,web-1,45

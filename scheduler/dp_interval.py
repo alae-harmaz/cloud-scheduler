@@ -6,8 +6,23 @@
 4. Backtracking pour retrouver les réservations           O(n)
 Total : O(n log n).  Avec une recherche linéaire de p(i) : O(n^2).
 """
-import bisect
 from itertools import combinations
+
+
+def last_compatible(finishes, start, hi):
+    """Recherche binaire écrite à la main.  O(log n).
+
+    finishes est trié.  Renvoie combien de réservations, parmi les hi premières,
+    finissent <= start : c'est exactement l'indice p(i) (0 si aucune).
+    """
+    lo = 0
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if finishes[mid] <= start:
+            lo = mid + 1                    # mid est compatible : chercher à droite
+        else:
+            hi = mid                        # mid finit trop tard : chercher à gauche
+    return lo
 
 
 def compute_p(jobs, use_binary=True):
@@ -17,8 +32,7 @@ def compute_p(jobs, use_binary=True):
     for i in range(1, n + 1):
         s = jobs[i - 1][1]
         if use_binary:
-            # nb de jobs parmi 1..i-1 qui finissent <= s  ==  plus grand j compatible
-            p[i] = bisect.bisect_right(finishes, s, 0, i - 1)
+            p[i] = last_compatible(finishes, s, i - 1)
         else:
             best = 0
             for j in range(1, i):            # balayage complet : O(n) par job

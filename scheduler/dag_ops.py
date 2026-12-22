@@ -77,12 +77,13 @@ def critical_path(tasks):
     pred = {t: None for t in tasks}
     for u in order:
         for v in adj[u]:
-            if est[u] + dur[u] > est[v]:
+            # "pred[v] is None" : garde aussi les prédécesseurs de durée 0
+            if pred[v] is None or est[u] + dur[u] > est[v]:
                 est[v] = est[u] + dur[u]
                 pred[v] = u
 
     eft = {t: est[t] + dur[t] for t in tasks}
-    last = max(order, key=lambda t: eft[t])
+    last = max(reversed(order), key=lambda t: eft[t])    # à égalité : la plus en aval
     makespan = eft[last]
 
     path = []

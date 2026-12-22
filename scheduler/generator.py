@@ -55,6 +55,18 @@ def gen_deltas(T, seed=None):
     return a
 
 
+def gen_telemetry(n, servers=None, seed=None):
+    """n logs (timestamp, serveur, charge CPU en %) venant de plusieurs serveurs."""
+    rng = random.Random(seed)
+    servers = servers or max(5, n // 50)
+    base = [rng.randint(10, 80) for _ in range(servers)]    # charge habituelle
+    out = []
+    for t in range(n):
+        s = rng.randrange(servers)
+        out.append((t, f"srv-{s:04d}", min(100, max(0, base[s] + rng.randint(-10, 20)))))
+    return out
+
+
 # --------------------------------------------------------------- écriture CSV
 def write_dag(tasks, path):
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -84,6 +96,18 @@ def generate_all(out_dir="data", seed=42):
                    ["job_id", "duration_ms"], gen_batch(n, seed=seed))
         write_rows(os.path.join(out_dir, f"cpu_deltas_{label}.csv"),
                    ["delta"], gen_deltas(n * 10, seed=seed))
+        write_rows(os.path.join(out_dir, f"telemetry_{label}.csv"),
+                   ["timestamp", "server_id", "cpu_load"], gen_telemetry(n, seed=seed))
     write_dag(gen_dag(30, inject_cycle=True, seed=seed),
               os.path.join(out_dir, "dag_cyclic.csv"))
     return sorted(os.listdir(out_dir))
+
+
+def generate_cyclic(V, out_dir="data", seed=42):
+    """Un seul DAG de V tâches avec un cycle injecté exprès (option --cycle)."""
+    if V < 3:
+        raise ValueError("--cycle demande au moins 3 tâches")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"dag_cycle_{V}.csv")
+    write_dag(gen_dag(V, inject_cycle=True, seed=seed), path)
+    return path
