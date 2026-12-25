@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Qui a fait tomber le data center ? Le quiz</title>
+<meta name="description" content="Quiz de 10 questions : graphes, glouton, programmation dynamique, diviser pour régner. Projet Cloud Scheduler, ENSEM.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Cousine:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a2320;--red:#c0182b;--blue:#1f4e79;--green:#237a4b;--note:#ffe48a;--paper:#fff;--grey:#efeeea;--dim:#5d5651;--mono:Cousine,"Liberation Mono","Courier New",monospace}
+*{box-sizing:border-box;min-width:0}
+html{background:#8a5a34}
+body{margin:0;min-height:100vh;background:#8a5a34 url(cork.jpg) center top/900px;color:var(--ink);font:18px/1.45 Carlito,Calibri,sans-serif;overflow-x:clip}
+h1,h2,.mono{font-family:var(--mono);font-weight:700;line-height:1.15;margin:0}
+main{max-width:760px;margin:0 auto;padding:30px 16px 48px}
+.card{background:var(--paper);position:relative;padding:30px 22px 24px;box-shadow:0 4px 10px #0007}
+.card.pin::before,.tab::before{content:"";position:absolute;left:50%;top:-15px;width:30px;height:30px;margin-left:-15px;background:url(pin.png) center/contain no-repeat;z-index:2}
+button,.link{font:700 19px/1.3 Carlito,Calibri,sans-serif;color:var(--ink);cursor:pointer;min-height:48px;border-radius:0}
+button:focus-visible,a:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+.go{display:block;width:100%;background:var(--red);color:#fff;border:0;padding:14px 20px;margin-top:20px;font-size:21px}
+.go:hover{background:#a01222}
+.stamp{display:inline-block;font:700 24px/1.1 var(--mono);color:var(--red);border:4px solid var(--red);background:#f3f0ec;padding:10px 16px;transform:rotate(-6deg)}
+.stamp.hit{animation:hit .35s cubic-bezier(.2,1.6,.5,1)}
+@keyframes hit{from{transform:rotate(-6deg) scale(2.2);opacity:0}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+#start h1{font-size:clamp(29px,7.6vw,46px);margin:8px 0 16px}
+.dossier{color:var(--red);font:700 20px var(--mono)}
+#start img{display:block;width:150px;margin:18px auto 6px}
+#start p{margin:0 0 8px}
+</style>
+<section id="start" class="card pin">
+ <div class="dossier">DOSSIER N°3 : LE QUIZ</div>
+ <h1>Qui a fait tomber le data center ?</h1>
+ <p><b>À vous d’enquêter.</b> 5 affaires, 2 questions par affaire, 10 points à gagner.</p>
+ <p>Pas de chrono. Chaque réponse est expliquée.</p>
+ <img src="server.png" alt="Un serveur en panne">
+ <button class="go" id="begin">Ouvrir l’enquête</button>
+</section>
+
+<style>
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:4px 0 34px;position:relative}
+#tabs::before{content:"";position:absolute;left:6%;right:6%;top:-1px;height:3px;background:var(--red)}
+.tab{position:relative;background:#fff;padding:16px 2px 8px;text-align:center;font:700 14px/1.25 var(--mono);box-shadow:0 3px 6px #0006}
+.tab::before{width:22px;height:22px;top:-11px;margin-left:-11px}
+.tab.on{background:var(--note)}
+.tab i{display:block;font-style:normal;font-size:15px;color:var(--dim)}
+.tab b{color:var(--green)}.tab s{color:var(--red);text-decoration:none}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font:700 15px var(--mono);color:var(--red);margin-bottom:12px}
+.head span+span{color:var(--dim);white-space:nowrap}
+#q h2{font-size:clamp(21px,5.2vw,28px);outline:0}
+#viz{margin:18px 0 4px}
+#opts{display:grid;gap:10px;margin-top:18px}
+.o{display:flex;gap:12px;align-items:center;text-align:left;background:var(--grey);border:2px solid #cfcac2;padding:12px 14px;width:100%}
+.o:hover:not(:disabled){border-color:var(--ink);background:#fff}
+.o:disabled{cursor:default;color:var(--ink)}
+.o.good{background:var(--green);border-color:var(--green);color:#fff}
+.o.bad{background:#fff;border-color:var(--red);color:var(--red)}
+.o em{margin-left:auto;font:700 15px var(--mono);white-space:nowrap}
+#note{background:var(--note);margin-top:22px;padding:18px 20px;box-shadow:0 4px 10px #0007}
+#note b{display:block;font:700 20px var(--mono);margin-bottom:4px}
+#note.ok b{color:#17633a}#note.ko b{color:var(--red)}
+#note p{margin:0}
+.bar{display:flex;align-items:center;justify-content:center;min-height:42px;font-weight:700;font-size:16px;line-height:1.15;text-align:center;padding:4px;background:#d9d5cd}
+.blue{background:var(--blue);color:#fff}.redb{background:var(--red);color:#fff}.noteb{background:var(--note)}
+.cells{display:flex;gap:4px}.cells .bar{flex:1;font-size:18px;background:var(--grey);border:1px solid #d3cfc7}
+.neg{color:var(--red)}
+.axis{position:relative;height:20px;font:14px var(--mono);color:var(--dim)}.axis span{position:absolute;transform:translateX(-50%)}.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}.unit{font-size:14px;color:var(--dim);text-align:center}
+.track{display:grid;grid-template-columns:repeat(10,1fr);margin-bottom:6px;background:repeating-linear-gradient(90deg,#e4e0d9 0 1px,transparent 1px 10%)}
+.flow{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:8px}
+.flow .col{display:grid;gap:8px}.flow .ar{font-size:28px;text-align:center;color:var(--red);font-weight:700}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:18px}.half small{display:block;color:var(--dim);font-size:15px;margin-bottom:4px}
+</style>
+<section id="play" hidden>
+ <div id="tabs"></div>
+ <div id="q" class="card pin">
+  <div class="head"><span id="aff"></span><span id="num"></span></div>
+  <h2 id="txt" tabindex="-1"></h2><div id="viz"></div><div id="opts"></div>
+ </div>
+ <div id="note" role="status" hidden><b id="nt"></b><p id="nx"></p><button class="go" id="next"></button></div>
+</section>
+
+<style>
+#end{text-align:center}
+#end h1{font-size:clamp(24px,6vw,34px);margin-bottom:14px}
+#score{font:700 84px/1 var(--mono);color:var(--green)}
+#score small{font-size:38px;color:var(--dim)}
+#rank{font-size:21px;margin:6px 0 20px}
+#rows{list-style:none;padding:0;margin:30px 0 0;text-align:left}
+#rows li{display:flex;gap:12px;padding:10px 0;border-top:1px solid #ddd8d0}
+#rows span{flex:1}#rows b{font:700 17px var(--mono);white-space:nowrap}
+.moral{background:var(--note);padding:16px;font-weight:700;font-size:20px;margin-top:20px}
+.link{display:flex;align-items:center;justify-content:center;color:var(--blue);margin-top:8px}
+</style>
+<section id="end" class="card pin" hidden>
+ <h1>Votre rapport d’enquête</h1>
+ <div id="score"></div><div id="rank"></div><div id="st" class="stamp">AFFAIRE CLASSÉE</div>
+ <ul id="rows"></ul>
+ <div class="moral">Le bon algorithme dépend de ce qu’on veut optimiser.</div>
+ <button class="go" id="again">Recommencer l’enquête</button>
+ <a class="link" href="https://github.com/alae-harmaz/cloud-scheduler" target="_blank" rel="noopener">Voir le code sur GitHub</a>
+</section>
+</main>
+<script>{
+const $=i=>document.getElementById(i);
+const A=['Le pipeline bloqué','La file saturée','Les clients','Le pic mystère','Les logs en vrac'];
+const cells=a=>`<div class="cells">${a.map(x=>`<div class="bar ${x<0?'neg':''}">${x<0?'−'+-x:'+'+x}</div>`).join('')}</div>`;
+const resa=`<div class="track"><div class="bar noteb" style="grid-column:1/5">A · 100 $</div></div><div class="track"><div class="bar noteb" style="grid-column:4/9">B · 400 $</div></div><div class="track"><div class="bar noteb" style="grid-column:9/11">C · 150 $</div></div><div class="axis">${[0,2,4,6,8,10].map(h=>`<span style="left:${h*10}%">${h}</span>`).join('')}</div><div class="unit">heures</div>`;
+// a : affaire, o : choix, la bonne réponse est toujours o[0] (mélangée à l'affichage)
+const Q=[
+{a:0,t:'« Entraîner » attend les deux autres tâches. Quand peut-elle commencer, au plus tôt ?',v:`<div class="flow"><div class="col"><div class="bar redb">Nettoyer · 8 min</div><div class="bar">Charger · 3 min</div></div><div class="ar">→</div><div class="bar blue">Entraîner</div></div>`,
+ o:['À 8 min','À 3 min','À 5 min','À 11 min'],x:'Les deux tâches tournent en même temps. On attend donc la plus lente : max(8, 3) = 8.'},
+{a:0,t:'Kahn a traité 1 tâche sur 6, puis plus aucune n’est prête. Que se passe-t-il ?',
+ o:['Des tâches s’attendent en cercle','Le serveur manque de mémoire','Les cinq autres sont trop longues','Le pipeline est déjà terminé'],x:'C’est un cycle : chacune attend l’autre, donc personne ne démarre. C’est le deadlock.'},
+{a:1,t:'Trois jobs arrivent ensemble, une seule machine. Quel ordre fait le moins attendre ?',v:`<div class="cells"><div class="bar blue" style="flex:4">X · 4 min</div><div class="bar noteb" style="flex:1.6">Y · 1 min</div><div class="bar" style="flex:3">Z · 3 min</div></div>`,
+ o:['Y, puis Z, puis X','X, puis Y, puis Z','X, puis Z, puis Y','Z, puis Y, puis X'],x:'C’est SJF : le plus court d’abord. Comme à la caisse, on laisse passer celui qui n’a qu’un article.'},
+{a:1,t:'Avec l’ordre Y (1 min), Z (3 min), X (4 min), combien de minutes d’attente au total ?',
+ o:['5 minutes','8 minutes','9 minutes','4 minutes'],x:'Y attend 0, Z attend 1, X attend 1 + 3 = 4. Total : 0 + 1 + 4 = 5. Dans l’ordre X, Y, Z, c’était 9.'},
+{a:2,t:'Le glouton prend toujours la réservation qui finit le plus tôt. Que choisit-il ?',v:resa,
+ o:['A et C : 250 $','B et C : 550 $','A et B : 500 $','B seule : 400 $'],x:'A finit en premier. B chevauche A, donc elle est refusée. Puis C passe. Le glouton n’a jamais regardé les prix.'},
+{a:2,t:'Et la programmation dynamique, qui cherche le meilleur revenu ?',v:resa,
+ o:['B et C : 550 $','A et C : 250 $','A et B : 500 $','A, B et C : 650 $'],x:'B finit à 8 h et C commence à 8 h : elles se touchent sans se chevaucher, donc c’est permis. 400 + 150 = 550.'},
+{a:3,t:'Voici les variations de charge du CPU. Quel morceau donne la plus forte hausse ?',v:cells([2,-5,4,3,-1,6,-9,1]),
+ o:['+4 +3 −1 +6','+4 +3','+6 tout seul','De +2 jusqu’à +6'],x:'4 + 3 − 1 + 6 = 12. Garder le petit −1 vaut le coup : il relie deux bonnes hausses.'},
+{a:3,t:'Kadane avance et additionne. Que fait-il quand sa somme devient négative ?',
+ o:['Il repart de zéro','Il s’arrête là','Il coupe le tableau en deux','Il trie les valeurs restantes'],x:'Une somme négative ne peut que tirer la suite vers le bas. On l’oublie, et une seule passe suffit : O(n).'},
+{a:4,t:'Tri fusion : 90 vient d’être placé en premier. Qui passe ensuite ?',v:`<div class="half"><div><small>Moitié gauche, triée</small><div class="cells"><div class="bar" style="opacity:.4;text-decoration:line-through">90</div><div class="bar">40</div></div></div><div><small>Moitié droite, triée</small><div class="cells"><div class="bar">70</div><div class="bar">60</div><div class="bar">10</div></div></div></div>`,
+ o:['70','40','60','10'],x:'On compare seulement les deux têtes, 40 et 70. Le plus grand passe : 70.'},
+{a:4,t:'Quel est le coût du tri fusion pour n éléments ?',
+ o:['O(n log n)','O(n)','O(n²)','O(log n)'],x:'On coupe en deux environ log n fois, et chaque niveau de fusion relit les n éléments : n × log n.'}
+];
+const nb=s=>s.replace(/ ([?!:;$»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
+for(const q of Q){q.t=nb(q.t);q.x=nb(q.x);q.o=q.o.map(nb);if(q.v===resa)q.v=q.v.replace(/ \$/g,'\u00a0$')}
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let S={p:'start',i:0,ans:[],ord:Q.map(q=>mix([0,1,2,3]))};
+function show(){
+ for(const s of['start','play','end'])$(s).hidden=S.p!==s;
+ if(S.p==='play')play(); if(S.p==='end')end();
+}
+const pts=a=>Q.reduce((n,q,i)=>n+(q.a===a&&S.ans[i]===0?1:0),0);
+function play(){
+ const q=Q[S.i],done=S.ans[S.i]!=null;
+ $('tabs').innerHTML=A.map((n,a)=>`<div class="tab ${a===q.a?'on':''}">N°${a+1}<i>${Q.map((z,i)=>z.a!==a?'':S.ans[i]==null?'·':S.ans[i]===0?'<b>✓</b>':'<s>✗</s>').join(' ')}</i></div>`).join('');
+ $('aff').textContent=`AFFAIRE ${q.a+1} : ${A[q.a]}`;$('num').textContent=`${S.i+1} / ${Q.length}`;
+ $('txt').textContent=q.t;$('viz').innerHTML=q.v||'';$('viz').hidden=!q.v;
+ $('opts').innerHTML=S.ord[S.i].map(k=>`<button class="o ${done?(k===0?'good':k===S.ans[S.i]?'bad':''):''}" data-k="${k}" ${done?'disabled':''}><span>${q.o[k]}</span>${done&&k===0?'<em>✓</em>':done&&k===S.ans[S.i]?'<em>✗</em>':''}</button>`).join('');
+ $('note').hidden=!done;
+ if(done){const ok=S.ans[S.i]===0;$('note').className=ok?'ok':'ko';$('nt').textContent=ok?'Bien vu, enquêteur !':'Fausse piste.';$('nx').textContent=q.x;$('next').textContent=S.i<Q.length-1?'Question suivante':'Voir mon rapport'}
+}
+function end(){
+ const n=S.ans.filter(x=>x===0).length;
+ $('score').innerHTML=`${n}<small> / 10</small>`;
+ $('rank').textContent=n===10?'Commissaire : enquête parfaite !':n>=7?'Inspecteur : très solide.':n>=4?'Détective : encore un petit effort.':'Stagiaire : relisez le dossier et retentez !';
+ $('st').classList.add('hit');
+ $('rows').innerHTML=A.map((x,a)=>`<li><span>Affaire ${a+1} : ${x}</span><b style="color:var(--${pts(a)===2?'green':'red'})">${pts(a)} / 2</b></li>`).join('');
+}
+$('begin').onclick=()=>{S.p='play';show();scrollTo(0,0);$('txt').focus({preventScroll:true})};
+$('opts').onclick=e=>{const b=e.target.closest('.o');if(!b||S.ans[S.i]!=null)return;S.ans[S.i]=+b.dataset.k;play();$('next').focus({preventScroll:true});$('note').scrollIntoView({block:'nearest',behavior:'smooth'})};
+$('next').onclick=()=>{if(S.i<Q.length-1){S.i++}else S.p='end';show();scrollTo(0,0);if(S.p==='play')$('txt').focus({preventScroll:true})};
+$('again').onclick=()=>{S={p:'play',i:0,ans:[],ord:Q.map(()=>mix([0,1,2,3]))};show();scrollTo(0,0)};
+show();
+}</script></body></html>
